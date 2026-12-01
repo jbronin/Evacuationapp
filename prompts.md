@@ -1,0 +1,17 @@
+# Stadium Evacuation Desktop Prompt Log
+
+## 29
+- **Asked:** Create prompts.md with the heading "# Stadium Evacuation Desktop Prompt Log".
+- **Changed:** Added the top-level prompts.md file with the requested heading and this prompt log entry.
+- **Worked:** Yes.
+
+## 30
+- **Asked:** Correct the project setup because the folder was already provided.
+- **Changed:** Kept the desktop project in the existing workspace root and added AGENTS.md there; no nested stadium_evacuation_desktop directory was created.
+- **Worked:** Yes.
+
+## 31
+- **Asked:** Read AGENTS.md and inspect the web reference; identify the editor, routing, congestion, queues, animation, and timing implementation; document missing dependencies/gaps; check Save/Open and CSV export; and plan the desktop port without writing app code.
+- **Changed:** Added a minimal Python .gitignore and 00_planning/desktop_plan.md covering the implementation map, original gaps, build sequence, and separate feature commits. Updated the prompt log.
+- **Checks:** Inspected all requested reference files, searched for Save/Open/CSV behavior, and verified the plan and prompt log files. No app smoke runner or GUI exists yet, so no automated app tests or GUI checks were possible.
+- **Worked:** Yes; planning review and documentation changes are complete. GUI and automated app validation remain pending until an app stage is implemented.
