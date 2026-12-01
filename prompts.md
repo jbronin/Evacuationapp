@@ -1,5 +1,11 @@
 # Stadium Evacuation Desktop Prompt Log
 
+## 1
+- **Asked:** Read AGENTS.md and inspect the original editor, preset, crowd placement, routing, congestion, door flow, animation, timing, geometry, and missing files; plan the desktop port without application code.
+- **Changed:** Added the desktop .gitignore and a revised 00_planning/desktop_plan.md; identified the preset and walkable/obstacle/visual elements, missing unit mappings, Save/Open absence, and existing CSV export.
+- **Checks:** Inspected the reference HTML/JS/specification and searched runtime file references. File-existence and staged diff checks passed; no application smoke checks or GUI checks are available because this is a planning-only request.
+- **Worked:** Yes; planning and documentation changes are complete.
+
 ## 29
 - **Asked:** Create prompts.md with the heading "# Stadium Evacuation Desktop Prompt Log".
 - **Changed:** Added the top-level prompts.md file with the requested heading and this prompt log entry.

@@ -1,50 +1,52 @@
 # Stadium Evacuation Desktop Port Plan
 
-## Reference implementation map
+## Original implementation map
 
-- **Editor:** `web_reference/index.html` defines the SVG floor-plan canvas and editor toolbar. `web_reference/editor.js` provides pointer drawing, selection/movement, snapping, zoom/pan, undo/redo, item rendering, input validation, and reset behavior.
-- **Exit routing:** `buildRouteGrid()`, `findShortestRoute()`, and `assignRoutes()` in `editor.js` build an 8-ft walkability grid and use A* with obstacles and stair terrain costs. Each person is assigned once to the nearest reachable exterior door.
-- **Congestion:** `localCrowdDensity()` counts nearby people, and `runEvacuationModel()` linearly reduces walking speed toward zero as local density approaches 0.20 people/ft2. Movement pauses when the next point overlaps another person within a very small 0.1-ft threshold.
-- **Door queues:** Each exterior door has a FIFO queue. People join it at the 184-ft boundary; door throughput is `24 * door_width / 60` people/second, with fractional crossing budget carried between 0.25-second steps.
-- **Animation and timing:** `runEvacuationModel()` integrates 0.25-second steps for up to 3600 seconds. `startAnimation()`, replay, and `renderPeopleFrame()` display sampled positions; `renderChart()` draws remaining people and 50%/90% milestones.
-- **Current desktop gap:** The web implementation is one coupled browser script. The desktop port needs a shared Python simulation module used by both Tkinter and validation; browser DOM, SVG, and CSS must not be imported into tests.
+- **Floor-plan editor and preset:** `web_reference/index.html` lays out the SVG canvas and tool strip. `editor.js` owns tool selection, point snapping, drawing/movement, undo/redo, zoom/pan, item rendering, reset, and input validation.
+- **Preset:** `initialItems` loads four 6-ft bowl-to-hall portals at the north/east/south/west 139-unit boundary and three 6-ft exterior exits at north/south/west at the 184-unit boundary. It is editable and reset to those items.
+- **Crowd placement:** `createPeople()` uses a seeded LCG. Random placement fills radii 58–174 units; region placement uses the last crowd-region rectangle. Rejected points must be inside the walkable annulus and not blocked.
+- **Routing:** `buildRouteGrid()` creates an 8-unit walkability grid; `findShortestRoute()` uses A* across it. `assignRoutes()` assigns each person to the shortest route to a reachable exterior door.
+- **Congestion:** `localCrowdDensity()` samples a 16-unit radius and returns people/area. Walking speed is linearly reduced toward zero at 0.20 people/unit2. The movement loop pauses at an exact 0.1-unit collision threshold.
+- **Door flow:** `runEvacuationModel()` maintains one FIFO queue per exterior door and carries fractional capacity in 0.25-second steps. Flow is 24 people/min/ft times door width.
+- **Animation and timing:** The model runs 0.25-second steps for at most 3600 seconds. It records one-second frames and remaining-person history, while `startAnimation()` scales playback by the animation-speed control. Milestones are counted in the model loop.
+- **Original dependencies:** The app has no package manifest or external libraries. It uses browser DOM/SVG APIs, native JavaScript, `URL.createObjectURL`, `performance.now()`, and `window.setInterval`.
 
-## Original dependencies and gaps
+## MSG preset geometry
 
-- The reference is a static browser app with no build manifest or third-party dependencies. It uses native DOM, SVG, Canvas-like SVG updates, `URL.createObjectURL`, `performance.now()`, and `window.setInterval`.
-- No external routing library, chart library, or test framework is currently assumed. Tkinter and the standard library should be sufficient for the desktop UI; chart rendering should use Tkinter primitives or a separately justified dependency.
-- The route grid is fixed to 8-ft cells and the SVG coordinates are not derived from the configurable 20–500-ft floor dimensions. Desktop units and canvas scaling should be explicit.
-- Crowd density units and parameters are present in code but need to be included in the desktop spec and validation fixtures. The yielding threshold is only a near-exact point collision rule, not a general yielding policy.
-- The 2× mode doubles movement speed and door service but also increases stair speed proportionally, preserving the stair fraction.
-- Validation is mostly browser behavior, not a reusable assertion suite. The port must preserve the seed and layout while exposing deterministic results for tests.
-- The original 3600-second timeout can return partial evacuation; timing definitions should distinguish timeout/incomplete state from complete results.
-- Save/Open floor-plan files do **not** exist in the web app. CSV results export **does** exist through `exportResults()` and should not be presented as a new desktop-only feature.
+The SVG in `index.html` is the visual preset. `index.html` declares a viewBox of 560x460 and centers the layout at 280,225. Its circles are 184, 175, 151, 139, and 53 units. Pie-shaped seating wedges extend inside the 139-unit circle; wedge and central circles are visual seating details unless editor validation or routing treats them as occupied.
 
-### Replacement or follow-up choice
+The model treats the radius 53–174 unit annulus as walkable, with obstacles/walls blocked separately. The 139-unit circle is the bowl-to-hall boundary and portal positions match the preset. The 184-unit circle is the exterior boundary and exit positions match the preset. Stair aisles are walkable route modifiers, reducing speed to 75%; the 83-unit and 117-unit SVG arcs are visual concourse details and are not directly defined as physics objects in `editor.js`.
 
-Before finalizing the spec, choose whether to replace CSV export with **PNG floor-plan/export plus a JSON run summary**, or keep CSV and replace another proposed desktop feature. Since CSV export already exists, it should be retained as a compatible desktop feature rather than counted as new.
+The original SVG/JS contains no conversion from SVG units to feet for the 425x425 floor-plan inputs. The route grid, boundary radii, crowd radius, and collision thresholds are not supplied in feet. They must be specified or derived in the desktop spec rather than measured from the screenshot.
 
-## Build sequence
+Missing/flagged dimensions:
+- Seat-row geometry and tiering are not physical editor objects in the preset.
+- Stair aisle widths and exact walkable/physical boundaries are not stated.
+- The 53, 139, 151, 175, and 184 radii are SVG dimensions, not documented feet.
+- The 40-ft concourse is a spec assumption, but the physical mapping to a 53–139 or 139–184 SVG band is not precise.
+- The stated 425-ft exterior diameter and 404-ft structural roof diameter have no explicit SVG-to-feet mapping.
+- Wall thickness, obstacle clearance, person radius, and foot-scale crowd density are implementation details not specified beyond the code.
 
-### 1. Desktop specification
+## Missing files and references
 
-Turn the reference specification into a desktop implementation spec: window layout, control ranges, Tkinter widgets, mouse/touch behavior, shared model units, save format, CSV behavior, status text, and validation thresholds. Planning edits only.
+No external assets or imported modules are referenced by `index.html` besides `./editor.js`. There is no package manifest, test runner, stylesheet file, image asset, font file, or build configuration. `spec.md` and the reference prompt files are documentation, not runtime dependencies. No Save/Open implementation or floor-plan file format exists. `exportResults()` exports only the seconds/people-remaining history as `evacuation-results.csv`.
 
-### 2. Tkinter page-layout mockup
+## Desktop build sequence
 
-Create the desktop shell and static mockup: left floor-plan canvas/editor, right controls/results, chart area, status, placeholder em-dash results, and approximate-model disclaimer. No physical model behavior yet.
+1. **Desktop specification:** Document the editable MSG preset, unit mapping, defaults, preset JSON, wall/door/obstacle semantics, validation, shared engine API, status values, CSV format, and missing dimensions as assumptions. Planning only.
+2. **Tkinter mockup:** Create the static window, floor-plan canvas/editor, controls, results cards, chart area, reset/run actions, and disclaimer. No simulation logic.
+3. **Working port:** Load the preset by default and port the editor plus scenario inputs. Implement the shared Python simulation engine and connect both Tkinter and automated validation to it.
+4. **Validation:** Add deterministic tests for seed repeatability, 500 people through one 6-ft door, obstacles, crowd regions, stair travel, multiple exits, unreachable layouts, and 50/90/total milestones.
+5. **Responsive polish:** Tkinter window-resize and usability review; verify controls, plot, status, and high-DPI behavior.
 
-### 3. Working port
+## Feature stages
 
-Port the editor and scenario inputs to Tkinter. Add the shared simulation engine, then wire Run, Reset, Replay, Party mode, 2× mode, chart, metrics, assumptions, and CSV export to that engine. Tkinter and automated validation must call the same engine.
+Make separate implementation stages after validation:
 
-### 4. Validation
+1. **Feature 1: 2× evacuation mode** - normal/2× selection; double walking and door rates while preserving the seed and layout.
+2. **Feature 2: Party mode** - dark neon theme across the canvas, toolbar, controls, status, chart, and results without changing scenario results.
 
-Add deterministic automated checks for the 500-person/one-6-ft-door case, obstacles, crowd regions, stair segments, unreachable layouts, and multi-exit repeatability. Run smoke checks before the runner exists.
+Before the spec is finalized, choose replacements for any requested desktop additions:
 
-## Feature commits
-
-After the core stages are complete, make two separate commits:
-
-1. **Feature 1: 2× evacuation mode** - normal/2× selection, doubled walking and door rates, assumptions/results label, and seed/layout equivalence checks.
-2. **Feature 2: Party mode** - desktop dark neon theme across the canvas, toolbar, controls, status, chart, and results, with no scenario or result changes.
+- **Save/Open:** The original has no floor-plan file loading or saving. JSON floor-plan Save/Open can be retained as a proposed desktop feature, but requires format decisions.
+- **CSV export:** This already exists in the original. Keep CSV-compatible export rather than presenting it as new. As a replacement feature, choose **floor-plan PNG export** or **JSON run-summary export**.
