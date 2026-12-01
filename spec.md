@@ -29,6 +29,12 @@ The app launches with `python app.py` and opens a Tkinter desktop window.
   - zoom,
   - and grid snapping.
 
+# Plan files
+
+The floor-plan editor provides Save and Open actions using Tkinter file dialogs and a versioned JSON format. A plan file preserves the complete floor-plan geometry and all editable items, including separate `portal` bowl-to-hall doors and `exit` exterior doors with their widths, plus walls, stairs, obstacles, and crowd-placement regions. It also preserves population, walking speed, placement mode, selected/new doorway width, plan dimensions, animation speed, and random seed.
+
+Canceling either dialog leaves the current plan unchanged. An unreadable or invalid file shows an error and does not replace the current plan.
+
 # Calculations
 
 Each occupant has a route to the nearest reachable exterior exit measured by shortest walkable distance around walls and obstacles. Routes may pass through bowl-to-hall doors and then cross the concourse. A person can cross a bowl door while it remains open and is routed through the concourse; crossing an exterior boundary counts that person as evacuated.

@@ -6,7 +6,8 @@ import queue
 import threading
 import time
 import tkinter as tk
-from tkinter import messagebox, ttk
+from pathlib import Path
+from tkinter import filedialog, messagebox, ttk
 
 from engine import (
     GRID_STEP,
@@ -20,6 +21,7 @@ from engine import (
     Point,
     simulate,
 )
+from plan_io import PlanFileError, PlanSettings, deserialize_plan, serialize_plan
 from validation_cases import ValidationCase
 
 
@@ -59,6 +61,7 @@ class StadiumEvacuationApp(tk.Tk):
 
         self._configure_styles()
         self._build_window()
+        self._update_plan_file_buttons()
         if self.validation_case is not None:
             self._load_validation_case(self.validation_case)
         self.after(100, self._poll_worker)
@@ -92,6 +95,7 @@ class StadiumEvacuationApp(tk.Tk):
                   "Run without editing this fixture.")
         )
         self.live_status.configure(text="Fixed validation fixture ready")
+        self._update_plan_file_buttons()
         self._draw_plan()
 
     def _configure_styles(self) -> None:
@@ -163,6 +167,10 @@ class StadiumEvacuationApp(tk.Tk):
         ttk.Label(head, text="Floor plan", style="Title.TLabel").grid(row=0, column=0, sticky="w")
         self.layout_summary = ttk.Label(head, text="", style="Subtitle.TLabel")
         self.layout_summary.grid(row=0, column=1, sticky="e")
+        self.open_plan_button = ttk.Button(head, text="Open", command=self._open_plan)
+        self.open_plan_button.grid(row=0, column=2, padx=(8, 0))
+        self.save_plan_button = ttk.Button(head, text="Save", command=self._save_plan)
+        self.save_plan_button.grid(row=0, column=3, padx=(4, 0))
         head.columnconfigure(1, weight=1)
 
         toolbar = ttk.Frame(card)
@@ -960,6 +968,7 @@ class StadiumEvacuationApp(tk.Tk):
         self.run_button.configure(state="disabled")
         self.reset_button.configure(state="disabled")
         self.worker_active = True
+        self._update_plan_file_buttons()
         worker = threading.Thread(
             target=self._simulation_worker,
             args=(self.plan, config, placement, region, starting_positions),
@@ -1008,6 +1017,7 @@ class StadiumEvacuationApp(tk.Tk):
                     )
                 elif kind == "error":
                     self.worker_active = False
+                    self._update_plan_file_buttons()
                     self.run_button.configure(state="normal")
                     self.reset_button.configure(state="normal")
                     self.status_label.configure(text="Invalid", style="StatusInvalid.TLabel")
@@ -1015,6 +1025,7 @@ class StadiumEvacuationApp(tk.Tk):
                     messagebox.showerror("Simulation error", str(payload))
                 elif kind == "result":
                     self.worker_active = False
+                    self._update_plan_file_buttons()
                     self.run_button.configure(state="normal")
                     self.reset_button.configure(state="normal")
                     self._show_result(payload)
@@ -1137,8 +1148,6 @@ class StadiumEvacuationApp(tk.Tk):
     def _export_csv(self) -> None:
         if self.result is None:
             return
-        from tkinter import filedialog
-
         path = filedialog.asksaveasfilename(
             title="Export evacuation results",
             defaultextension=".csv",
@@ -1154,6 +1163,108 @@ class StadiumEvacuationApp(tk.Tk):
                     output.write(f"{time_s:.2f},{remaining}\n")
         except OSError as exc:
             messagebox.showerror("CSV export failed", str(exc))
+
+    def _plan_settings(self) -> PlanSettings:
+        try:
+            people = int(self.variables["people"].get())
+            speed = float(self.variables["speed"].get())
+            doorway_width = float(self.variables["exit_width"].get())
+            plan_width = float(self.variables["plan_width"].get())
+            plan_length = float(self.variables["plan_length"].get())
+            seed = int(self.variables["seed"].get())
+            animation_speed = float(self.variables["animation_speed"].get())
+        except ValueError as exc:
+            raise PlanFileError("Enter valid scenario settings before saving.") from exc
+
+        placement = self.variables["placement"].get()
+        if placement == "Random":
+            placement_mode = "Random"
+        elif placement == "Draw a region":
+            placement_mode = "Draw a region"
+        else:
+            raise PlanFileError("Choose Random or Draw a region for crowd placement.")
+
+        return PlanSettings(
+            population=people,
+            walking_speed_ft_s=speed,
+            placement=placement_mode,
+            doorway_width_ft=doorway_width,
+            plan_width_ft=plan_width,
+            plan_length_ft=plan_length,
+            seed=seed,
+            animation_speed=animation_speed,
+        )
+
+    def _save_plan(self) -> None:
+        if self.worker_active or self.validation_case is not None:
+            return
+        path = filedialog.asksaveasfilename(
+            title="Save floor plan",
+            defaultextension=".json",
+            filetypes=(("Stadium evacuation plans", "*.json"),),
+            initialfile="stadium-plan.json",
+        )
+        if not path:
+            return
+        try:
+            contents = serialize_plan(
+                self.plan,
+                self._plan_settings(),
+                self.display_units_per_foot,
+            )
+            Path(path).write_text(contents, encoding="utf-8")
+        except (OSError, PlanFileError) as exc:
+            messagebox.showerror("Could not save floor plan", str(exc))
+            return
+        self.live_status.configure(text=f"Saved floor plan: {Path(path).name}")
+
+    def _open_plan(self) -> None:
+        if self.worker_active or self.validation_case is not None:
+            return
+        path = filedialog.askopenfilename(
+            title="Open floor plan",
+            filetypes=(("Stadium evacuation plans", "*.json"), ("JSON files", "*.json")),
+        )
+        if not path:
+            return
+        try:
+            document = deserialize_plan(Path(path).read_text(encoding="utf-8"))
+        except (OSError, UnicodeError, PlanFileError) as exc:
+            messagebox.showerror("Could not open floor plan", str(exc))
+            return
+
+        self._reset()
+        self.plan = document.plan
+        self.variables["people"].set(str(document.settings.population))
+        self.variables["speed"].set(f"{document.settings.walking_speed_ft_s:g}")
+        self.variables["placement"].set(document.settings.placement)
+        self.variables["exit_width"].set(f"{document.settings.doorway_width_ft:g}")
+        self.variables["plan_width"].set(f"{document.settings.plan_width_ft:g}")
+        self.variables["plan_length"].set(f"{document.settings.plan_length_ft:g}")
+        self.variables["seed"].set(str(document.settings.seed))
+        self.variables["animation_speed"].set(f"{document.settings.animation_speed:g}")
+        self.display_units_per_foot = document.display_units_per_foot
+        self.animation_speed = document.settings.animation_speed
+        self.next_id = max(
+            (
+                int(suffix)
+                for item in self.plan.items
+                if (suffix := item.id.rpartition("-")[2]).isdigit()
+            ),
+            default=0,
+        ) + 1
+        self._draw_plan()
+        self.live_status.configure(text=f"Opened floor plan: {Path(path).name}")
+        self._placement_changed()
+
+    def _update_plan_file_buttons(self) -> None:
+        state = (
+            "disabled"
+            if self.worker_active or self.validation_case is not None
+            else "normal"
+        )
+        self.open_plan_button.configure(state=state)
+        self.save_plan_button.configure(state=state)
 
     def _reset(self) -> None:
         if self.worker_active:
@@ -1204,6 +1315,7 @@ class StadiumEvacuationApp(tk.Tk):
         self.export_button.configure(state="disabled")
         self.replay_button.configure(state="disabled")
         self.snap_button.configure(text="Grid snap: On")
+        self._update_plan_file_buttons()
         self._set_tool("select")
         self._draw_plan()
         self._draw_plot()
