@@ -1,0 +1,74 @@
+{
+  "hand_cases": {
+    "hand-6ft": {
+      "population": 500,
+      "room_width_ft": 100,
+      "room_length_ft": 20,
+      "exit_width_ft": 6,
+      "walking_speed_ft_s": 4,
+      "seed": 1,
+      "max_time_s": 600,
+      "benchmark": {
+        "flow_people_min_ft": 24,
+        "pass_lower_exclusive_s": 208.33333333333334,
+        "pass_upper_exclusive_s": 260
+      },
+      "starting_grid_ft": {
+        "origin": "southwest",
+        "first_x": 5,
+        "step_x": 0.5,
+        "columns": 50,
+        "first_y": 1,
+        "step_y": 2,
+        "rows": 10
+      }
+    },
+    "hand-3ft": {
+      "population": 500,
+      "room_width_ft": 100,
+      "room_length_ft": 20,
+      "exit_width_ft": 3,
+      "walking_speed_ft_s": 4,
+      "seed": 1,
+      "max_time_s": 700,
+      "benchmark": {
+        "flow_people_min_ft": 24,
+        "pass_lower_exclusive_s": 416.6666666666667,
+        "pass_upper_exclusive_s": 470
+      },
+      "starting_grid_ft": {
+        "origin": "southwest",
+        "first_x": 5,
+        "step_x": 0.5,
+        "columns": 50,
+        "first_y": 1,
+        "step_y": 2,
+        "rows": 10
+      }
+    }
+  },
+  "mirror_case": {
+    "population": 300,
+    "room_width_ft": 80,
+    "room_length_ft": 40,
+    "exit_width_ft": 6,
+    "walking_speed_ft_s": 4,
+    "seed": 1,
+    "max_time_s": 300,
+    "tolerance_s": 1,
+    "central_obstacle_ft": {
+      "width": 10,
+      "length": 20,
+      "orientation": "long axis perpendicular to west/east exits"
+    },
+    "left_grid_ft": {
+      "first_x": -30,
+      "step_x": 2,
+      "columns": 15,
+      "first_y": -18,
+      "step_y": 4,
+      "rows": 10
+    },
+    "overflow_columns_ft": [-32, -34, -36, -38, -40]
+  }
+}

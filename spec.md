@@ -121,7 +121,9 @@ Set pass range before running: `416.67 s < total < 470 s`. T50 and T90 are repor
 
 ## Deterministic mirrored two-exit fixture
 
-Use a 80 ft x 40 ft room with a central obstacle 20 ft x 10 ft aligned perpendicular to the exits. Place one 6 ft exit at the west boundary and one 6 ft exit at the east boundary. Place 300 fixed starting positions in two exact mirror pairs, with no pair or individual occupant tied between equal-distance exits. Use 150 unique points in the left half at `x = -30 + 2c`, `y = -18 + 4r`, for `c = 0..14` and `r = 0..9`; mirror each point to `(x, y) -> (-x, y)` for the right half.
+Use an 80 ft x 40 ft room with a central 20 ft x 10 ft obstacle whose 20-ft side is perpendicular to the west/east exits. Place one 6 ft exit at each of the west and east boundaries. The requested 150 left-half starting points are `x = -30 + 2c`, `y = -18 + 4r`, for `c = 0..14` and `r = 0..9`; mirror each to `(x, y) -> (-x, y)` for 300 occupants total.
+
+The central obstacle overlaps or creates equal-distance ties for 18 requested left-half points. To preserve the obstacle, population, symmetry, and no-tie criteria, replace each affected point with the nearest unused valid point from the deterministic overflow columns `x = -32, -34, -36, -38, -40 ft`, retaining the same y-grid. The exact resolved position list is recorded in `02_validation/results.json`.
 
 The left and right fixtures must differ only by horizontal reflection. Obstacles and positions must be reflected exactly. Run the original and mirrored layouts with the same seed and 4 ft/s speed.
 
@@ -149,7 +151,7 @@ T50, T90, and total use the time of the first fixed 0.25-second tick after the c
 # Platform
 
 - Python desktop application using Tkinter.
-- Launch command: `python app.py`.
+- Launch command: `python3 app.py`.
 - Standard-library dependencies preferred.
 - The Tkinter app and automated validation call the same simulation engine.
 - Store simulation logic outside the Tkinter widget module.
@@ -173,9 +175,27 @@ After core validation, implement these approved desktop features as separate sta
 
 # Validation results
 
-- Hand benchmark 6-ft door: pending, target 208.33 s, pass range 208.33 s < total < 260 s.
-- Hand benchmark 3-ft door: pending, target 416.67 s, pass range 416.67 s < total < 470 s.
-- Mirrored two-exit fixture: pending, tolerances 1.0 s for total/T50/T90 and exact exit-count swap.
-- Automated validation outcome: pending.
-- GUI smoke or manual check: pending.
-- Manual confirmation: pending; record confirmation only after the user provides it.
+All cases use `engine.py:simulate`, a 0.25 s timestep, seed 1, and 4 ft/s walking speed. Rectangular coordinates use the GUI/reference scale of 368 model units per room-width, so `units_per_foot` is 3.68 for the 100-ft hand rooms and 4.60 for the 80-ft mirror room.
+
+| Case / metric | Exact inputs | Expected result and source | Actual | Difference | Pass/fail |
+|---|---|---|---:|---:|---|
+| 6-ft hand: total | 100 ft x 20 ft; 500 people; one 6-ft east exit; no obstacles; SW-origin positions `x=5+0.5c`, `y=1+2r`, `c=0..49`, `r=0..9`, mapped to centered room coordinates | Assignment flow 24 people/min/ft: `500/(24*6)*60 = 208.3333 s`; spec range `208.33 < total < 260 s` | 230.75 s | +22.4167 s vs. benchmark | Pass |
+| 6-ft hand: T50 | Same fixed fixture | Report only; no independent hand benchmark in spec | 126.50 s | N/A | Reported |
+| 6-ft hand: T90 | Same fixed fixture | Report only; no independent hand benchmark in spec | 209.75 s | N/A | Reported |
+| 3-ft hand: total | Same 100 ft x 20 ft room and 500 fixed positions; one 3-ft east exit | Assignment flow 24 people/min/ft: `500/(24*3)*60 = 416.6667 s`; spec range `416.67 < total < 470 s` | 440.00 s | +23.3333 s vs. benchmark | Pass |
+| 3-ft hand: T50 | Same fixed fixture | Report only; no independent hand benchmark in spec | 231.75 s | N/A | Reported |
+| 3-ft hand: T90 | Same fixed fixture | Report only; no independent hand benchmark in spec | 398.50 s | N/A | Reported |
+| Mirror: total | 80 ft x 40 ft; 300 people; central 20 ft x 10 ft obstacle; 6-ft west/east exits; specified paired positions with 18 deterministic valid-point replacements; seed 1 | Original and horizontal reflection differ by at most 1.0 s; spec criterion | 88.00 s / 88.00 s | 0.00 s absolute | Pass |
+| Mirror: T50 | Same fixed mirror fixtures | Original and reflection differ by at most 1.0 s; spec criterion | 34.50 s / 34.50 s | 0.00 s absolute | Pass |
+| Mirror: T90 | Same fixed mirror fixtures | Original and reflection differ by at most 1.0 s; spec criterion | 70.75 s / 70.75 s | 0.00 s absolute | Pass |
+| Mirror: exit counts | Same fixed mirror fixtures | West/east counts swap exactly and each run totals 300; spec criterion | 150/150 in both runs | Exact swap; 300 each | Pass |
+
+The hand benchmark is door-processing capacity only, as if service began at time zero. Total simulated time also includes walking from the fixed starting positions, approach and queue formation, and the 0.25 s crossing ticks; therefore the measured totals exceed the benchmark by 22.4167 s and 23.3333 s. T50/T90 are engine outputs and have no separate hand-calculation target in these fixtures.
+
+Reproduce the three validations with `python3 02_validation/run_validation.py`. The command runs both hand cases and the original/reflected mirror pair through the Tkinter app's shared engine, checks the original pass criteria, and writes full inputs, fixed positions, outputs, and comparisons to `02_validation/results.json`.
+
+Run the exact 500-person, 6-ft hand fixture in the GUI with `python3 app.py --validation-case hand-6ft`, then click **Run evacuation**. This loads and locks the same room geometry, exit width, speed, seed, and 500 fixed starting positions used by automated validation.
+
+- Automated validation: PASS; all three cases completed and met their criteria.
+- Automated GUI fixture smoke: PASS; the exact 500-person, 6-ft case loaded with its fixed geometry and starting positions, and scenario/drawing controls were locked.
+- Personal/manual confirmation: pending; record only after the user provides it.

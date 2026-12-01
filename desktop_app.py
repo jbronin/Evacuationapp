@@ -17,12 +17,14 @@ from engine import (
     SimulationFrame,
     SimulationResult,
     FloorPlan,
+    Point,
     simulate,
 )
+from validation_cases import ValidationCase
 
 
 class StadiumEvacuationApp(tk.Tk):
-    def __init__(self) -> None:
+    def __init__(self, validation_case: ValidationCase | None = None) -> None:
         super().__init__()
         self.title("Stadium Evacuation Desktop")
         self.geometry("1280x860")
@@ -50,10 +52,47 @@ class StadiumEvacuationApp(tk.Tk):
         self.animation_id: str | None = None
         self.animation_speed = 1.0
         self.last_animated_frame = 0
+        self.validation_case = validation_case
+        self.display_units_per_foot = MODEL_UNITS_PER_FOOT
+        self.scenario_controls: list[tk.Widget] = []
+        self.scenario_control_states: list[str] = []
 
         self._configure_styles()
         self._build_window()
+        if self.validation_case is not None:
+            self._load_validation_case(self.validation_case)
         self.after(100, self._poll_worker)
+
+    def _load_validation_case(self, case: ValidationCase) -> None:
+        self.plan = case.plan
+        self.variables["people"].set(str(case.config.population))
+        self.variables["speed"].set(str(case.config.walking_speed_ft_s))
+        self.variables["placement"].set("Random")
+        self.variables["exit_width"].set(str(case.plan.exits[0].width))
+        self.variables["plan_width"].set(
+            f"{case.plan.width_units / case.config.units_per_foot:g}"
+        )
+        self.variables["plan_length"].set(
+            f"{case.plan.height_units / case.config.units_per_foot:g}"
+        )
+        self.variables["seed"].set(str(case.config.seed))
+        self.display_units_per_foot = case.config.units_per_foot
+        self.scenario_control_states = [
+            str(control.cget("state")) for control in self.scenario_controls
+        ]
+        for control in self.scenario_controls:
+            control.configure(state="disabled")
+        for button in self.tool_buttons.values():
+            button.configure(state="disabled")
+        self.snap_button.configure(state="disabled")
+        self.plan_canvas.configure(state="disabled")
+        self.scenario_note.configure(
+            text=(f"Fixed {case.case_id} fixture loaded: exact geometry and "
+                  f"{len(case.starting_positions)} saved starting positions. "
+                  "Run without editing this fixture.")
+        )
+        self.live_status.configure(text="Fixed validation fixture ready")
+        self._draw_plan()
 
     def _configure_styles(self) -> None:
         style = ttk.Style(self)
@@ -252,12 +291,13 @@ class StadiumEvacuationApp(tk.Tk):
         self._add_field(fields, "Floor-plan length", "plan_length", "ft", 2, 1)
         self._add_field(fields, "Random seed", "seed", "integer", 3, 0)
         self._add_field(fields, "Animation speed", "animation_speed", "×", 3, 1, scale=(0.25, 8, 0.25))
-        ttk.Label(
+        self.scenario_note = ttk.Label(
             card,
             text="Approximate MSG preset; measurements beyond the stated exterior and roof sizes are assumptions.",
             wraplength=480,
             style="Subtitle.TLabel",
-        ).grid(row=2, column=0, sticky="w", pady=(8, 0))
+        )
+        self.scenario_note.grid(row=2, column=0, sticky="w", pady=(8, 0))
 
     def _add_field(
         self,
@@ -274,6 +314,7 @@ class StadiumEvacuationApp(tk.Tk):
         ttk.Label(frame, text=label).grid(row=0, column=0, columnspan=2, sticky="w")
         entry = ttk.Entry(frame, textvariable=self.variables[key], width=10)
         entry.grid(row=1, column=0, sticky="ew")
+        self.scenario_controls.append(entry)
         ttk.Label(frame, text=unit).grid(row=1, column=1, padx=(4, 0))
         frame.columnconfigure(0, weight=1)
         if scale is not None:
@@ -291,6 +332,7 @@ class StadiumEvacuationApp(tk.Tk):
             )
             slider.set(float(self.variables[key].get()))
             slider.grid(row=2, column=0, columnspan=2, sticky="ew", pady=(1, 0))
+            self.scenario_controls.append(slider)
             entry.bind("<FocusOut>", lambda _event, control=slider, var=self.variables[key]:
                        self._sync_scale(control, var))
             entry.bind("<Return>", lambda _event, control=slider, var=self.variables[key]:
@@ -319,6 +361,7 @@ class StadiumEvacuationApp(tk.Tk):
             frame, textvariable=self.variables[key], values=values, state="readonly"
         )
         combo.grid(row=1, column=0, sticky="ew")
+        self.scenario_controls.append(combo)
         combo.bind("<<ComboboxSelected>>", self._placement_changed)
         frame.columnconfigure(0, weight=1)
 
@@ -409,6 +452,11 @@ class StadiumEvacuationApp(tk.Tk):
         return point
 
     def _canvas_scale(self) -> float:
+        if self.plan.shape == "rectangular":
+            return max(0.1, min(
+                (self.plan_canvas.winfo_width() - 28) / self.plan.width_units,
+                (self.plan_canvas.winfo_height() - 28) / self.plan.height_units,
+            ))
         return max(0.1, min(
             (self.plan_canvas.winfo_width() - 28) / (MODEL_RADIUS * 2),
             (self.plan_canvas.winfo_height() - 28) / (MODEL_RADIUS * 2),
@@ -423,48 +471,67 @@ class StadiumEvacuationApp(tk.Tk):
         scale = self._canvas_scale() * self.zoom
         cx, cy = self._world_to_canvas((0, 0))
 
-        self._draw_circle(cx, cy, 184, scale, "#edf3f6", "#78909c", 2)
-        self._draw_circle(cx, cy, 175, scale, "", "#ccd8df", 1, dash=(3, 5))
-        self._draw_circle(cx, cy, 151, scale, "#dfeaf1", "#9eb2bf", 1)
-        self._draw_circle(cx, cy, 139, scale, "#d5e5ef", "#d8e3e9", 1)
-        self._draw_circle(cx, cy, 53, scale, "#ffffff", "#b5c5ce", 1.5)
+        if self.plan.shape == "circular":
+            self._draw_circle(cx, cy, 184, scale, "#edf3f6", "#78909c", 2)
+            self._draw_circle(cx, cy, 175, scale, "", "#ccd8df", 1, dash=(3, 5))
+            self._draw_circle(cx, cy, 151, scale, "#dfeaf1", "#9eb2bf", 1)
+            self._draw_circle(cx, cy, 139, scale, "#d5e5ef", "#d8e3e9", 1)
+            self._draw_circle(cx, cy, 53, scale, "#ffffff", "#b5c5ce", 1.5)
 
-        for wedge in range(8):
-            canvas.create_arc(
-                cx - 139 * scale,
-                cy - 139 * scale,
-                cx + 139 * scale,
-                cy + 139 * scale,
-                start=wedge * 45,
-                extent=45,
-                style="pieslice",
-                fill="#d5e5ef" if wedge % 2 == 0 else "#c8ddeb",
-                outline="#ffffff",
+            for wedge in range(8):
+                canvas.create_arc(
+                    cx - 139 * scale,
+                    cy - 139 * scale,
+                    cx + 139 * scale,
+                    cy + 139 * scale,
+                    start=wedge * 45,
+                    extent=45,
+                    style="pieslice",
+                    fill="#d5e5ef" if wedge % 2 == 0 else "#c8ddeb",
+                    outline="#ffffff",
+                )
+            self._draw_circle(cx, cy, 53, scale, "#ffffff", "#b5c5ce", 1.5)
+            self._draw_circle(cx, cy, 117, scale, "", "#6b91a8", 1, dash=(5, 5))
+            canvas.create_text(cx, cy - 8, text="SEATING BOWL", fill="#607d8b",
+                               font=("TkDefaultFont", 9, "bold"))
+            canvas.create_text(cx, cy + 8, text="PIE-SHAPED SECTIONS", fill="#607d8b",
+                               font=("TkDefaultFont", 8))
+            canvas.create_text(cx, cy - 153 * scale, text="CIRCULAR CONCOURSE",
+                               fill="#607d8b", font=("TkDefaultFont", 8, "bold"))
+
+            for x, y in (
+                (-24, -83), (-12, -89), (14, -91), (27, -84), (78, -5),
+                (82, 12), (70, 18), (-75, 4), (-81, 17), (-65, 23),
+                (25, 77), (9, 86), (-18, 82), (48, -69), (-49, -67),
+            ):
+                px, py = self._world_to_canvas((x, y))
+                canvas.create_oval(px - 3, py - 3, px + 3, py + 3,
+                                   fill="#4d7f9f", outline="#ffffff")
+        else:
+            top_left = self._world_to_canvas(
+                (-self.plan.width_units / 2, self.plan.height_units / 2)
             )
-        self._draw_circle(cx, cy, 53, scale, "#ffffff", "#b5c5ce", 1.5)
-        self._draw_circle(cx, cy, 117, scale, "", "#6b91a8", 1, dash=(5, 5))
-        canvas.create_text(cx, cy - 8, text="SEATING BOWL", fill="#607d8b",
-                           font=("TkDefaultFont", 9, "bold"))
-        canvas.create_text(cx, cy + 8, text="PIE-SHAPED SECTIONS", fill="#607d8b",
-                           font=("TkDefaultFont", 8))
-        canvas.create_text(cx, cy - 153 * scale, text="CIRCULAR CONCOURSE",
-                           fill="#607d8b", font=("TkDefaultFont", 8, "bold"))
-
-        # Reference-only seat dots: visual texture, not physical obstacles.
-        for x, y in (
-            (-24, -83), (-12, -89), (14, -91), (27, -84), (78, -5),
-            (82, 12), (70, 18), (-75, 4), (-81, 17), (-65, 23),
-            (25, 77), (9, 86), (-18, 82), (48, -69), (-49, -67),
-        ):
-            px, py = self._world_to_canvas((x, y))
-            canvas.create_oval(px - 3, py - 3, px + 3, py + 3,
-                               fill="#4d7f9f", outline="#ffffff")
+            bottom_right = self._world_to_canvas(
+                (self.plan.width_units / 2, -self.plan.height_units / 2)
+            )
+            canvas.create_rectangle(
+                *top_left, *bottom_right, fill="#edf3f6", outline="#78909c", width=2
+            )
+            canvas.create_text(
+                cx, cy, text="FIXED VALIDATION ROOM", fill="#607d8b",
+                font=("TkDefaultFont", 10, "bold"),
+            )
 
         for item in self.plan.items:
             self._draw_item(item)
         self._draw_people()
         canvas.create_text(cx, 12, text="N", fill="#607d8b")
-        canvas.create_text(cx, height - 12, text="Approximate MSG preset · not to scale",
+        footer = (
+            "Approximate MSG preset · not to scale"
+            if self.plan.shape == "circular"
+            else "Fixed 100 ft × 20 ft hand-validation fixture"
+        )
+        canvas.create_text(cx, height - 12, text=footer,
                            fill="#607d8b", font=("TkDefaultFont", 8))
         self._update_layout_summary()
 
@@ -495,7 +562,7 @@ class StadiumEvacuationApp(tk.Tk):
             radius = math.hypot(*center)
             if radius:
                 ux, uy = center[0] / radius, center[1] / radius
-                half = item.width * MODEL_UNITS_PER_FOOT / 2
+                half = item.width * self.display_units_per_foot / 2
                 tangent = (-uy, ux)
                 a = self._world_to_canvas((center[0] + tangent[0] * half,
                                            center[1] + tangent[1] * half))
@@ -870,12 +937,19 @@ class StadiumEvacuationApp(tk.Tk):
         return config, placement, region
 
     def _run_simulation(self) -> None:
-        try:
-            config, placement, region = self._validated_config()
-        except ValueError as exc:
-            self.status_label.configure(text="Invalid", style="StatusInvalid.TLabel")
-            self.live_status.configure(text=str(exc))
-            return
+        if self.validation_case is not None:
+            config = self.validation_case.config
+            placement = "random"
+            region = None
+            starting_positions = self.validation_case.starting_positions
+        else:
+            try:
+                config, placement, region = self._validated_config()
+            except ValueError as exc:
+                self.status_label.configure(text="Invalid", style="StatusInvalid.TLabel")
+                self.live_status.configure(text=str(exc))
+                return
+            starting_positions = None
         self.result = None
         self.last_frame = None
         self.people_shapes.clear()
@@ -888,19 +962,19 @@ class StadiumEvacuationApp(tk.Tk):
         self.worker_active = True
         worker = threading.Thread(
             target=self._simulation_worker,
-            args=(tuple(self.plan.items), config, placement, region),
+            args=(self.plan, config, placement, region, starting_positions),
             daemon=True,
         )
         worker.start()
 
     def _simulation_worker(
         self,
-        items: tuple[PlanItem, ...],
+        plan: FloorPlan,
         config: SimulationConfig,
         placement: str,
         region: tuple[float, float, float, float] | None,
+        starting_positions: tuple[Point, ...] | None,
     ) -> None:
-        plan = FloorPlan.msg_preset().with_items(items)
         last_reported_second = [-1]
 
         def report(time_s: float, evacuated: int, total: int) -> None:
@@ -915,6 +989,7 @@ class StadiumEvacuationApp(tk.Tk):
                 config,
                 placement=placement,  # type: ignore[arg-type]
                 region=region,
+                starting_positions=starting_positions,
                 progress=report,
             )
         except (ValueError, RuntimeError, MemoryError) as exc:
@@ -986,7 +1061,7 @@ class StadiumEvacuationApp(tk.Tk):
         )
         self.detail_values["assumptions"].configure(
             text=(f"{self.result.total_people} people, {self.variables['speed'].get()} ft/s, "
-                  f"{self.variables['placement'].get().lower()} placement, "
+                  f"{'fixed validation' if self.validation_case else self.variables['placement'].get().lower()} placement, "
                   f"seed {self.variables['seed'].get()}, "
                   f"{sum(item.type == 'exit' for item in self.plan.items)} exterior exits")
         )
@@ -1083,9 +1158,24 @@ class StadiumEvacuationApp(tk.Tk):
     def _reset(self) -> None:
         if self.worker_active:
             return
+        was_validation_case = self.validation_case is not None
+        self.validation_case = None
+        self.display_units_per_foot = MODEL_UNITS_PER_FOOT
         if self.animation_id is not None:
             self.after_cancel(self.animation_id)
             self.animation_id = None
+        if was_validation_case:
+            for control, state in zip(
+                self.scenario_controls, self.scenario_control_states
+            ):
+                control.configure(state=state)
+            for button in self.tool_buttons.values():
+                button.configure(state="normal")
+            self.snap_button.configure(state="normal")
+            self.plan_canvas.configure(state="normal")
+            self.scenario_note.configure(
+                text="Approximate MSG preset; measurements beyond the stated exterior and roof sizes are assumptions."
+            )
         self.plan = FloorPlan.msg_preset()
         self.variables["people"].set("500")
         self.variables["speed"].set("4")

@@ -63,3 +63,9 @@
 - **Changed:** Updated this prompt log and amended the existing local commit message; no application files changed.
 - **Checks:** Verified the amended commit message and repository status.
 - **Worked:** Yes.
+
+## 39
+- **Asked:** Implement and run the three validation cases from spec.md using the shared engine; save reproducible fixtures and evidence; document the rerun command and exact GUI command for the 500-person, 6-ft case; fill the results table with exact inputs, sources, values, differences, and pass/fail; explain the benchmark gap; leave personal confirmation pending; and commit as "Validate evacuation model against hand calculations and symmetry".
+- **Changed:** Added fixed hand and mirrored fixtures, a runner that uses `engine.py:simulate`, and `02_validation/results.json`. Corrected model-unit conversion and aligned per-tick density and exterior-queue processing with the reference. Added the fixed-case GUI mode and documented the runner and GUI invocation in README.md; completed the spec results table and retained pending personal confirmation.
+- **Checks:** `python3 02_validation/run_validation.py` passed all cases after the engine correction: 6-ft total 230.75 s, 3-ft total 440.00 s, and mirrored totals/T50/T90 identical at 88.00/34.50/70.75 s, with exact exit-count swapping. `python3 -m unittest -v` passed all 6 tests in 66.476 s. `python3 -m py_compile app.py desktop_app.py engine.py validation_cases.py 02_validation/run_validation.py` passed. `python3 app.py --help` exposed `--validation-case hand-6ft`. The GUI fixture smoke passed for the exact 100 ft x 20 ft room, 6 ft east exit, 500 fixed positions, 4 ft/s, seed 1, and locked scenario/drawing controls. `git diff --check` passed. No manual visual confirmation was performed; personal confirmation remains pending.
+- **Worked:** Yes; validation and GUI fixture smoke passed. Committed locally as "Validate evacuation model against hand calculations and symmetry".

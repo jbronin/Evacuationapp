@@ -65,12 +65,13 @@ class FloorPlan:
         width_ft: float,
         height_ft: float,
         items: Sequence[PlanItem],
+        units_per_foot: float = MODEL_UNITS_PER_FOOT,
     ) -> FloorPlan:
         return cls(
             items=tuple(items),
             shape="rectangular",
-            width_units=width_ft * MODEL_UNITS_PER_FOOT,
-            height_units=height_ft * MODEL_UNITS_PER_FOOT,
+            width_units=width_ft * units_per_foot,
+            height_units=height_ft * units_per_foot,
             inner_radius=0,
             outer_radius=0,
             bowl_radius=0,
@@ -551,28 +552,12 @@ def simulate(
     events: list[SimulationEvent] = []
     bin_size = config.density_radius
     density_area = math.pi * config.density_radius**2
+    density_radius_squared = config.density_radius**2
     tick_count = 0
     max_ticks = math.ceil(config.max_time_s / config.dt)
 
     while elapsed < config.max_time_s and evacuated < config.population:
         tick_count += 1
-        bins = _spatial_bins(people, bin_size)
-        local_density: dict[int, float] = {}
-        for person in people:
-            if person.exited:
-                continue
-            bx, by = math.floor(person.x / bin_size), math.floor(person.y / bin_size)
-            nearby = 0
-            for nx in range(bx - 1, bx + 2):
-                for ny in range(by - 1, by + 2):
-                    for other_id in bins.get((nx, ny), ()):
-                        if other_id == person.id:
-                            continue
-                        other = people[other_id]
-                        if (other.x - person.x) ** 2 + (other.y - person.y) ** 2 <= config.density_radius**2:
-                            nearby += 1
-            local_density[person.id] = nearby / density_area
-
         for exit_item in plan.exits:
             queue = queues[exit_item.id]
             if not queue:
@@ -600,8 +585,24 @@ def simulate(
 
         bins = _spatial_bins(people, bin_size)
         for person in people:
-            if person.exited or person.queued:
+            if person.exited:
                 continue
+            if plan.shape == "circular":
+                angle = math.atan2(person.exit.y1, person.exit.x1)
+                boundary = (
+                    math.cos(angle) * plan.outer_radius,
+                    math.sin(angle) * plan.outer_radius,
+                )
+            else:
+                boundary = (person.exit.x1, person.exit.y1)
+            if math.hypot(person.x - boundary[0], person.y - boundary[1]) <= 4:
+                if not person.queued:
+                    person.queued = True
+                    queues[person.exit.id].append(person.id)
+                continue
+            if person.queued:
+                continue
+
             while person.route_index < len(person.route):
                 target = person.route[person.route_index]
                 if math.hypot(target[0] - person.x, target[1] - person.y) >= 1.5:
@@ -620,15 +621,29 @@ def simulate(
                 person.route_index += 1
                 continue
 
+            bx, by = math.floor(person.x / bin_size), math.floor(person.y / bin_size)
+            nearby = 0
+            for nx in range(bx - 1, bx + 2):
+                for ny in range(by - 1, by + 2):
+                    for other_id in bins.get((nx, ny), ()):
+                        if other_id == person.id:
+                            continue
+                        other = people[other_id]
+                        if (
+                            (other.x - person.x) ** 2 + (other.y - person.y) ** 2
+                            <= density_radius_squared
+                        ):
+                            nearby += 1
+            local_density = nearby / density_area
             crowd_factor = max(
                 MIN_CROWD_SPEED_FACTOR,
-                1.0 - local_density.get(person.id, 0.0) / config.density_limit,
+                1.0 - local_density / config.density_limit,
             )
             speed = config.walking_speed_ft_s * config.run_multiplier
             speed *= crowd_factor
             if grid.near_stairs(((person.x + target[0]) / 2, (person.y + target[1]) / 2)):
                 speed *= 0.75
-            step_distance = min(speed / config.units_per_foot * config.dt, distance)
+            step_distance = min(speed * config.units_per_foot * config.dt, distance)
             next_position = (
                 person.x + dx / distance * step_distance,
                 person.y + dy / distance * step_distance,

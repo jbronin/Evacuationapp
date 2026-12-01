@@ -339,7 +339,23 @@ class StadiumEvacuationMockup(tk.Tk):
 
 
 if __name__ == "__main__":
+    import argparse
+
+    parser = argparse.ArgumentParser(description="Run the stadium evacuation desktop app.")
+    parser.add_argument(
+        "--validation-case",
+        choices=("hand-6ft",),
+        help="Load the exact fixed 500-person, 6-ft door validation fixture.",
+    )
+    arguments = parser.parse_args()
+
+    validation_case = None
+    if arguments.validation_case == "hand-6ft":
+        from validation_cases import hand_case
+
+        validation_case = hand_case("hand-6ft")
+
     from desktop_app import StadiumEvacuationApp
 
-    app = StadiumEvacuationApp()
+    app = StadiumEvacuationApp(validation_case=validation_case)
     app.mainloop()

@@ -41,9 +41,27 @@ The app starts with:
 
 The preset is editable. Draw walls, bowl doors, exterior exits, stairs, seat rows/obstacles, and crowd-placement regions with the toolbar. Use select/move, delete, undo/redo, pan, zoom, and grid snapping to edit the plan. Choose "Draw a region" placement and draw a valid region before running to place the crowd there.
 
-The simulation runs independently in `engine.py` and can be called without creating a Tkinter window. `python -m unittest -v` checks the routing transition through the east bowl door, counts exiting only at an exterior door, deterministic random placement, region placement, and a 2,000-person scenario.
+The simulation runs independently in `engine.py` and can be called without creating a Tkinter window. `python3 -m unittest -v` checks the routing transition through the east bowl door, counts exiting only at an exterior door, deterministic random placement, region placement, and a 2,000-person scenario.
 
 Crowd slowdown is linear toward a 20% walking-speed floor. The floor is a model assumption to avoid a permanent zero-speed crowd deadlock.
+
+## Three-case validation
+
+Run all fixed validation cases and regenerate their evidence with:
+
+```bash
+python3 02_validation/run_validation.py
+```
+
+The runner uses the same `engine.py` simulation as the Tkinter app. Fixture definitions are in `02_validation/fixtures.json`; exact resolved starting positions, actual metrics, differences, and pass/fail checks are written to `02_validation/results.json`.
+
+To run the exact 500-person, 6-ft hand fixture in the GUI:
+
+```bash
+python3 app.py --validation-case hand-6ft
+```
+
+Then click **Run evacuation**. The GUI opens with the 100 ft x 20 ft room, 6-ft east exit, 4 ft/s speed, seed 1, and the same fixed 500 starting positions as the automated case. The fixture controls and editor are locked; use **Reset** to return to the editable MSG preset.
 
 ## Documentation
 
