@@ -25,13 +25,119 @@ from plan_io import PlanFileError, PlanSettings, deserialize_plan, serialize_pla
 from validation_cases import ValidationCase
 
 
+LIGHT_THEME = {
+    "app_bg": "#eef2f5",
+    "card_bg": "#ffffff",
+    "card_border": "#c8d2d8",
+    "text": "#263238",
+    "secondary_text": "#607d8b",
+    "brand_bg": "#376b8a",
+    "brand_fg": "#ffffff",
+    "button_bg": "#f0f3f5",
+    "button_active": "#dce5eb",
+    "disabled_bg": "#e3e9ed",
+    "disabled_text": "#81909c",
+    "entry_bg": "#ffffff",
+    "canvas_bg": "#f8fafb",
+    "canvas_border": "#aebbc4",
+    "floor_fill": "#edf3f6",
+    "floor_outline": "#78909c",
+    "roof_outline": "#ccd8df",
+    "concourse_fill": "#dfeaf1",
+    "concourse_outline": "#9eb2bf",
+    "bowl_fill": "#d5e5ef",
+    "bowl_alt": "#c8ddeb",
+    "bowl_outline": "#d8e3e9",
+    "center_fill": "#ffffff",
+    "center_outline": "#b5c5ce",
+    "canvas_text": "#607d8b",
+    "seat": "#4d7f9f",
+    "seat_outline": "#ffffff",
+    "portal": "#628eaa",
+    "exit": "#2f7658",
+    "wall": "#344955",
+    "stair": "#d18a25",
+    "obstacle": "#cc785e",
+    "obstacle_line": "#8d513e",
+    "crowd": "#8a63a8",
+    "selection": "#1769aa",
+    "people": "#477ca4",
+    "plot_axis": "#81909c",
+    "plot_line": "#1769aa",
+    "plot_milestone": "#237b61",
+    "run_bg": "#1769aa",
+    "run_active": "#245a89",
+    "run_disabled": "#b7c8d7",
+    "ready_bg": "#e4f3ea",
+    "ready_fg": "#22664a",
+    "running_bg": "#e3f0fa",
+    "running_fg": "#1769aa",
+    "invalid_bg": "#fbe8e7",
+    "invalid_fg": "#a7433d",
+}
+
+DARK_THEME = {
+    "app_bg": "#111827",
+    "card_bg": "#1f2937",
+    "card_border": "#3c4b5e",
+    "text": "#e5edf5",
+    "secondary_text": "#aab9c9",
+    "brand_bg": "#23536e",
+    "brand_fg": "#f7fbff",
+    "button_bg": "#29384a",
+    "button_active": "#3a5068",
+    "disabled_bg": "#253140",
+    "disabled_text": "#8595a8",
+    "entry_bg": "#172332",
+    "canvas_bg": "#101a27",
+    "canvas_border": "#52677e",
+    "floor_fill": "#1a2838",
+    "floor_outline": "#9aafc4",
+    "roof_outline": "#5c7188",
+    "concourse_fill": "#26394c",
+    "concourse_outline": "#627c95",
+    "bowl_fill": "#344d65",
+    "bowl_alt": "#2d455b",
+    "bowl_outline": "#7890a8",
+    "center_fill": "#152231",
+    "center_outline": "#94a9bd",
+    "canvas_text": "#d2dfec",
+    "seat": "#65b6e4",
+    "seat_outline": "#dbeafe",
+    "portal": "#69c5eb",
+    "exit": "#57d6a3",
+    "wall": "#c0cedb",
+    "stair": "#f6bd60",
+    "obstacle": "#bd674d",
+    "obstacle_line": "#ffd0b5",
+    "crowd": "#b18bd8",
+    "selection": "#7dbaff",
+    "people": "#59b9eb",
+    "plot_axis": "#94a7ba",
+    "plot_line": "#70c3f5",
+    "plot_milestone": "#64dfad",
+    "run_bg": "#1d75aa",
+    "run_active": "#288fca",
+    "run_disabled": "#33475a",
+    "ready_bg": "#193c36",
+    "ready_fg": "#a8efd1",
+    "running_bg": "#19344d",
+    "running_fg": "#a5d6ff",
+    "invalid_bg": "#4a292d",
+    "invalid_fg": "#ffc2bc",
+}
+
+
 class StadiumEvacuationApp(tk.Tk):
     def __init__(self, validation_case: ValidationCase | None = None) -> None:
         super().__init__()
         self.title("Stadium Evacuation Desktop")
         self.geometry("1280x860")
         self.minsize(1000, 680)
-        self.configure(background="#eef2f5")
+        self.dark_mode = False
+        self.dark_mode_var = tk.BooleanVar(value=False)
+        self.colors = LIGHT_THEME
+        self.configure(background=self.colors["app_bg"])
 
         self.plan = FloorPlan.msg_preset()
         self.active_tool = "select"
@@ -58,6 +164,9 @@ class StadiumEvacuationApp(tk.Tk):
         self.display_units_per_foot = MODEL_UNITS_PER_FOOT
         self.scenario_controls: list[tk.Widget] = []
         self.scenario_control_states: list[str] = []
+        self.scenario_scales: list[tk.Scale] = []
+        self.scenario_scale_values: dict[tk.Scale, float] = {}
+        self.legend_swatches: list[tuple[tk.Canvas, str]] = []
 
         self._configure_styles()
         self._build_window()
@@ -99,20 +208,195 @@ class StadiumEvacuationApp(tk.Tk):
         self._draw_plan()
 
     def _configure_styles(self) -> None:
-        style = ttk.Style(self)
-        style.theme_use("clam")
-        style.configure("TFrame", background="#eef2f5")
-        style.configure("Card.TFrame", background="#ffffff", borderwidth=1, relief="solid")
-        style.configure("TLabel", background="#ffffff", foreground="#263238")
-        style.configure("Title.TLabel", background="#ffffff", font=("TkDefaultFont", 15, "bold"))
-        style.configure("Subtitle.TLabel", background="#ffffff", foreground="#607d8b")
-        style.configure("StatusReady.TLabel", background="#e4f3ea", foreground="#22664a")
-        style.configure("StatusRunning.TLabel", background="#e3f0fa", foreground="#1769aa")
-        style.configure("StatusInvalid.TLabel", background="#fbe8e7", foreground="#a7433d")
-        style.configure("Tool.TButton", padding=(4, 5))
-        style.configure("ToolActive.TButton", padding=(4, 5), relief="sunken")
-        style.configure("Run.TButton", background="#1769aa", foreground="#ffffff", padding=8)
-        style.map("Run.TButton", background=[("disabled", "#b7c8d7"), ("active", "#245a89")])
+        self.style = ttk.Style(self)
+        self.style.theme_use("clam")
+        self._apply_theme()
+
+    def _apply_theme(self) -> None:
+        colors = DARK_THEME if self.dark_mode else LIGHT_THEME
+        self.colors = colors
+        self.configure(background=colors["app_bg"])
+
+        style = self.style
+        style.configure("TFrame", background=colors["app_bg"])
+        style.configure(
+            "Card.TFrame",
+            background=colors["card_bg"],
+            borderwidth=1,
+            relief="solid",
+        )
+        style.configure(
+            "TLabel", background=colors["card_bg"], foreground=colors["text"]
+        )
+        style.configure(
+            "Title.TLabel",
+            background=colors["card_bg"],
+            foreground=colors["text"],
+            font=("TkDefaultFont", 15, "bold"),
+        )
+        style.configure(
+            "Subtitle.TLabel",
+            background=colors["card_bg"],
+            foreground=colors["secondary_text"],
+        )
+        style.configure(
+            "HeaderTitle.TLabel",
+            background=colors["app_bg"],
+            foreground=colors["text"],
+            font=("TkDefaultFont", 15, "bold"),
+        )
+        style.configure(
+            "HeaderSubtitle.TLabel",
+            background=colors["app_bg"],
+            foreground=colors["secondary_text"],
+        )
+        style.configure(
+            "Brand.TLabel",
+            background=colors["brand_bg"],
+            foreground=colors["brand_fg"],
+            font=("TkDefaultFont", 13, "bold"),
+        )
+        style.configure(
+            "StatusReady.TLabel",
+            background=colors["ready_bg"],
+            foreground=colors["ready_fg"],
+        )
+        style.configure(
+            "StatusRunning.TLabel",
+            background=colors["running_bg"],
+            foreground=colors["running_fg"],
+        )
+        style.configure(
+            "StatusInvalid.TLabel",
+            background=colors["invalid_bg"],
+            foreground=colors["invalid_fg"],
+        )
+        style.configure(
+            "TButton",
+            background=colors["button_bg"],
+            foreground=colors["text"],
+            bordercolor=colors["card_border"],
+            padding=5,
+        )
+        style.map(
+            "TButton",
+            background=[
+                ("disabled", colors["disabled_bg"]),
+                ("active", colors["button_active"]),
+            ],
+            foreground=[("disabled", colors["disabled_text"])],
+        )
+        style.configure(
+            "Tool.TButton",
+            background=colors["button_bg"],
+            foreground=colors["text"],
+            bordercolor=colors["card_border"],
+            padding=(4, 5),
+        )
+        style.configure(
+            "ToolActive.TButton",
+            background=colors["button_active"],
+            foreground=colors["text"],
+            bordercolor=colors["card_border"],
+            padding=(4, 5),
+            relief="sunken",
+        )
+        style.map(
+            "Tool.TButton",
+            background=[
+                ("disabled", colors["disabled_bg"]),
+                ("active", colors["button_active"]),
+            ],
+            foreground=[("disabled", colors["disabled_text"])],
+        )
+        style.map(
+            "ToolActive.TButton",
+            background=[
+                ("disabled", colors["disabled_bg"]),
+                ("active", colors["button_active"]),
+            ],
+            foreground=[("disabled", colors["disabled_text"])],
+        )
+        style.configure(
+            "Run.TButton",
+            background=colors["run_bg"],
+            foreground="#ffffff",
+            padding=8,
+        )
+        style.map(
+            "Run.TButton",
+            background=[
+                ("disabled", colors["run_disabled"]),
+                ("active", colors["run_active"]),
+            ],
+        )
+        style.configure(
+            "TEntry",
+            fieldbackground=colors["entry_bg"],
+            foreground=colors["text"],
+            bordercolor=colors["card_border"],
+            insertcolor=colors["text"],
+        )
+        style.configure(
+            "TCombobox",
+            fieldbackground=colors["entry_bg"],
+            foreground=colors["text"],
+            background=colors["button_bg"],
+            arrowcolor=colors["text"],
+            bordercolor=colors["card_border"],
+        )
+        style.map(
+            "TCombobox",
+            fieldbackground=[("readonly", colors["entry_bg"])],
+            foreground=[("readonly", colors["text"])],
+        )
+        style.configure(
+            "TCheckbutton",
+            background=colors["app_bg"],
+            foreground=colors["text"],
+            indicatorcolor=colors["button_bg"],
+        )
+        style.map(
+            "TCheckbutton",
+            background=[("active", colors["app_bg"])],
+            foreground=[("disabled", colors["disabled_text"])],
+            indicatorcolor=[("selected", colors["run_bg"])],
+        )
+        style.configure("TSeparator", background=colors["card_border"])
+
+        if hasattr(self, "plan_canvas"):
+            variable_values = {
+                key: variable.get() for key, variable in self.variables.items()
+            }
+            self.plan_canvas.configure(
+                background=colors["canvas_bg"],
+                highlightbackground=colors["canvas_border"],
+            )
+            self.plot_canvas.configure(
+                background=colors["card_bg"],
+                highlightbackground=colors["card_border"],
+            )
+            for swatch, color_key in self.legend_swatches:
+                swatch.configure(background=colors[color_key])
+            for scale in self.scenario_scales:
+                command = scale.cget("command")
+                scale.configure(command="")
+                scale.configure(
+                    background=colors["card_bg"],
+                    foreground=colors["text"],
+                    troughcolor=colors["button_bg"],
+                    activebackground=colors["run_bg"],
+                    highlightbackground=colors["card_bg"],
+                )
+                scale.configure(command=command)
+            for key, value in variable_values.items():
+                self.variables[key].set(value)
+
+    def _toggle_dark_mode(self) -> None:
+        self.dark_mode = self.dark_mode_var.get()
+        self._apply_theme()
+        self._draw_plan()
+        self._draw_plot()
 
     def _build_window(self) -> None:
         root = ttk.Frame(self, padding=12)
@@ -146,14 +430,19 @@ class StadiumEvacuationApp(tk.Tk):
         header = ttk.Frame(parent)
         header.grid(row=0, column=0, columnspan=2, sticky="ew")
         ttk.Label(header, text="EV", width=4, anchor="center",
-                  font=("TkDefaultFont", 13, "bold"),
-                  foreground="#ffffff", background="#376b8a").grid(row=0, column=0, padx=(0, 8))
-        ttk.Label(header, text="Stadium Evacuation", style="Title.TLabel").grid(
+                  style="Brand.TLabel").grid(row=0, column=0, padx=(0, 8))
+        ttk.Label(header, text="Stadium Evacuation", style="HeaderTitle.TLabel").grid(
             row=0, column=1, sticky="w")
-        ttk.Label(header, text="Simplified MSG layout", foreground="#35627c").grid(
+        ttk.Label(header, text="Simplified MSG layout", style="HeaderSubtitle.TLabel").grid(
             row=0, column=2, padx=8)
-        ttk.Label(header, text="Editable desktop model", style="Subtitle.TLabel").grid(
+        ttk.Label(header, text="Editable desktop model", style="HeaderSubtitle.TLabel").grid(
             row=0, column=3, sticky="e")
+        ttk.Checkbutton(
+            header,
+            text="Dark mode",
+            variable=self.dark_mode_var,
+            command=self._toggle_dark_mode,
+        ).grid(row=0, column=4, padx=(12, 0), sticky="e")
         header.columnconfigure(3, weight=1)
 
     def _build_floor_plan(self, parent: ttk.Frame) -> None:
@@ -211,9 +500,9 @@ class StadiumEvacuationApp(tk.Tk):
         canvas_frame.columnconfigure(0, weight=1)
         self.plan_canvas = tk.Canvas(
             canvas_frame,
-            background="#f8fafb",
+            background=self.colors["canvas_bg"],
             highlightthickness=1,
-            highlightbackground="#aebbc4",
+            highlightbackground=self.colors["canvas_border"],
         )
         self.plan_canvas.grid(row=0, column=0, sticky="nsew")
         self.plan_canvas.bind("<Configure>", lambda _event: self._draw_plan())
@@ -223,15 +512,22 @@ class StadiumEvacuationApp(tk.Tk):
 
         legend = ttk.Frame(card)
         legend.grid(row=2, column=0, columnspan=2, sticky="ew", pady=(8, 0))
-        for column, (color, text) in enumerate((
-            ("#d5e5ef", "Seating bowl"),
-            ("#dfeaf1", "Walkable concourse"),
-            ("#628eaa", "Bowl-to-hall door"),
-            ("#72a88d", "Exterior exit"),
-            ("#cc785e", "Seat row / obstacle"),
+        for column, (color_key, text) in enumerate((
+            ("bowl_fill", "Seating bowl"),
+            ("concourse_fill", "Walkable concourse"),
+            ("portal", "Bowl-to-hall door"),
+            ("exit", "Exterior exit"),
+            ("obstacle", "Seat row / obstacle"),
         )):
-            tk.Canvas(legend, width=12, height=12, background=color,
-                      highlightthickness=0).grid(row=0, column=column * 2, padx=(4, 2))
+            swatch = tk.Canvas(
+                legend,
+                width=12,
+                height=12,
+                background=self.colors[color_key],
+                highlightthickness=0,
+            )
+            swatch.grid(row=0, column=column * 2, padx=(4, 2))
+            self.legend_swatches.append((swatch, color_key))
             ttk.Label(legend, text=text, style="Subtitle.TLabel").grid(
                 row=0, column=column * 2 + 1, padx=(0, 5))
         legend.columnconfigure(10, weight=1)
@@ -259,8 +555,11 @@ class StadiumEvacuationApp(tk.Tk):
         self.export_button.grid(row=0, column=1, sticky="e")
         head.columnconfigure(0, weight=1)
         self.plot_canvas = tk.Canvas(
-            card, height=150, background="#ffffff",
-            highlightthickness=1, highlightbackground="#c8d2d8",
+            card,
+            height=150,
+            background=self.colors["card_bg"],
+            highlightthickness=1,
+            highlightbackground=self.colors["card_border"],
         )
         self.plot_canvas.grid(row=1, column=0, sticky="nsew", pady=(8, 0))
         self.plot_canvas.bind("<Configure>", lambda _event: self._draw_plot())
@@ -335,12 +634,21 @@ class StadiumEvacuationApp(tk.Tk):
                 orient="horizontal",
                 showvalue=False,
                 highlightthickness=0,
-                background="#ffffff",
-                command=lambda value, variable=self.variables[key]: variable.set(value),
+                background=self.colors["card_bg"],
+                foreground=self.colors["text"],
+                troughcolor=self.colors["button_bg"],
+                activebackground=self.colors["run_bg"],
+                highlightbackground=self.colors["card_bg"],
             )
             slider.set(float(self.variables[key].get()))
             slider.grid(row=2, column=0, columnspan=2, sticky="ew", pady=(1, 0))
             self.scenario_controls.append(slider)
+            self.scenario_scales.append(slider)
+            self.scenario_scale_values[slider] = float(slider.get())
+            slider.configure(
+                command=lambda value, control=slider, variable=self.variables[key]:
+                self._scale_changed(control, variable, value)
+            )
             entry.bind("<FocusOut>", lambda _event, control=slider, var=self.variables[key]:
                        self._sync_scale(control, var))
             entry.bind("<Return>", lambda _event, control=slider, var=self.variables[key]:
@@ -352,6 +660,18 @@ class StadiumEvacuationApp(tk.Tk):
             slider.set(float(variable.get()))
         except ValueError:
             return
+
+    def _scale_changed(
+        self,
+        slider: tk.Scale,
+        variable: tk.StringVar,
+        value: str,
+    ) -> None:
+        numeric_value = float(value)
+        previous_value = self.scenario_scale_values.get(slider)
+        self.scenario_scale_values[slider] = numeric_value
+        if previous_value is None or not math.isclose(numeric_value, previous_value):
+            variable.set(value)
 
     def _add_combo(
         self,
@@ -473,6 +793,7 @@ class StadiumEvacuationApp(tk.Tk):
     def _draw_plan(self) -> None:
         canvas = self.plan_canvas
         canvas.delete("all")
+        self.people_shapes.clear()
         width, height = canvas.winfo_width(), canvas.winfo_height()
         if width < 50 or height < 50:
             return
@@ -480,11 +801,25 @@ class StadiumEvacuationApp(tk.Tk):
         cx, cy = self._world_to_canvas((0, 0))
 
         if self.plan.shape == "circular":
-            self._draw_circle(cx, cy, 184, scale, "#edf3f6", "#78909c", 2)
-            self._draw_circle(cx, cy, 175, scale, "", "#ccd8df", 1, dash=(3, 5))
-            self._draw_circle(cx, cy, 151, scale, "#dfeaf1", "#9eb2bf", 1)
-            self._draw_circle(cx, cy, 139, scale, "#d5e5ef", "#d8e3e9", 1)
-            self._draw_circle(cx, cy, 53, scale, "#ffffff", "#b5c5ce", 1.5)
+            self._draw_circle(
+                cx, cy, 184, scale, self.colors["floor_fill"],
+                self.colors["floor_outline"], 2,
+            )
+            self._draw_circle(
+                cx, cy, 175, scale, "", self.colors["roof_outline"], 1, dash=(3, 5)
+            )
+            self._draw_circle(
+                cx, cy, 151, scale, self.colors["concourse_fill"],
+                self.colors["concourse_outline"], 1,
+            )
+            self._draw_circle(
+                cx, cy, 139, scale, self.colors["bowl_fill"],
+                self.colors["bowl_outline"], 1,
+            )
+            self._draw_circle(
+                cx, cy, 53, scale, self.colors["center_fill"],
+                self.colors["center_outline"], 1.5,
+            )
 
             for wedge in range(8):
                 canvas.create_arc(
@@ -495,17 +830,30 @@ class StadiumEvacuationApp(tk.Tk):
                     start=wedge * 45,
                     extent=45,
                     style="pieslice",
-                    fill="#d5e5ef" if wedge % 2 == 0 else "#c8ddeb",
-                    outline="#ffffff",
+                    fill=(
+                        self.colors["bowl_fill"]
+                        if wedge % 2 == 0
+                        else self.colors["bowl_alt"]
+                    ),
+                    outline=self.colors["center_fill"],
                 )
-            self._draw_circle(cx, cy, 53, scale, "#ffffff", "#b5c5ce", 1.5)
-            self._draw_circle(cx, cy, 117, scale, "", "#6b91a8", 1, dash=(5, 5))
-            canvas.create_text(cx, cy - 8, text="SEATING BOWL", fill="#607d8b",
+            self._draw_circle(
+                cx, cy, 53, scale, self.colors["center_fill"],
+                self.colors["center_outline"], 1.5,
+            )
+            self._draw_circle(
+                cx, cy, 117, scale, "", self.colors["concourse_outline"],
+                1, dash=(5, 5),
+            )
+            canvas.create_text(cx, cy - 8, text="SEATING BOWL",
+                               fill=self.colors["canvas_text"],
                                font=("TkDefaultFont", 9, "bold"))
-            canvas.create_text(cx, cy + 8, text="PIE-SHAPED SECTIONS", fill="#607d8b",
+            canvas.create_text(cx, cy + 8, text="PIE-SHAPED SECTIONS",
+                               fill=self.colors["canvas_text"],
                                font=("TkDefaultFont", 8))
             canvas.create_text(cx, cy - 153 * scale, text="CIRCULAR CONCOURSE",
-                               fill="#607d8b", font=("TkDefaultFont", 8, "bold"))
+                               fill=self.colors["canvas_text"],
+                               font=("TkDefaultFont", 8, "bold"))
 
             for x, y in (
                 (-24, -83), (-12, -89), (14, -91), (27, -84), (78, -5),
@@ -514,7 +862,8 @@ class StadiumEvacuationApp(tk.Tk):
             ):
                 px, py = self._world_to_canvas((x, y))
                 canvas.create_oval(px - 3, py - 3, px + 3, py + 3,
-                                   fill="#4d7f9f", outline="#ffffff")
+                                   fill=self.colors["seat"],
+                                   outline=self.colors["seat_outline"])
         else:
             top_left = self._world_to_canvas(
                 (-self.plan.width_units / 2, self.plan.height_units / 2)
@@ -523,24 +872,30 @@ class StadiumEvacuationApp(tk.Tk):
                 (self.plan.width_units / 2, -self.plan.height_units / 2)
             )
             canvas.create_rectangle(
-                *top_left, *bottom_right, fill="#edf3f6", outline="#78909c", width=2
+                *top_left,
+                *bottom_right,
+                fill=self.colors["floor_fill"],
+                outline=self.colors["floor_outline"],
+                width=2,
             )
             canvas.create_text(
-                cx, cy, text="FIXED VALIDATION ROOM", fill="#607d8b",
+                cx, cy, text="FIXED VALIDATION ROOM",
+                fill=self.colors["canvas_text"],
                 font=("TkDefaultFont", 10, "bold"),
             )
 
         for item in self.plan.items:
             self._draw_item(item)
         self._draw_people()
-        canvas.create_text(cx, 12, text="N", fill="#607d8b")
+        canvas.create_text(cx, 12, text="N", fill=self.colors["canvas_text"])
         footer = (
             "Approximate MSG preset · not to scale"
             if self.plan.shape == "circular"
             else "Fixed 100 ft × 20 ft hand-validation fixture"
         )
         canvas.create_text(cx, height - 12, text=footer,
-                           fill="#607d8b", font=("TkDefaultFont", 8))
+                           fill=self.colors["canvas_text"],
+                           font=("TkDefaultFont", 8))
         self._update_layout_summary()
 
     def _draw_circle(
@@ -579,26 +934,41 @@ class StadiumEvacuationApp(tk.Tk):
             else:
                 a, b = (x1 - 6, y1), (x1 + 6, y1)
             if item.type == "portal":
-                color, label = "#628eaa", f"{item.id[-1:].upper()} {item.width:g} ft"
+                color, label = (
+                    self.colors["portal"],
+                    f"{item.id[-1:].upper()} {item.width:g} ft",
+                )
             else:
-                color, label = "#2f7658", f"{item.id.replace('exit-', '').upper()} exit {item.width:g} ft"
+                color, label = (
+                    self.colors["exit"],
+                    f"{item.id.replace('exit-', '').upper()} exit {item.width:g} ft",
+                )
             canvas.create_line(*a, *b, fill=color, width=6, capstyle=tk.ROUND, tags=tag)
-            lx, ly = self._world_to_canvas((center[0] + (-uy if radius else 0) * 12,
-                                             center[1] + (ux if radius else -12) * 12))
+            if radius and item.type == "exit":
+                label_position = (center[0] - ux * 24, center[1] - uy * 24)
+            elif radius:
+                label_position = (center[0] - uy * 12, center[1] + ux * 12)
+            else:
+                label_position = (center[0], center[1] - 12)
+            lx, ly = self._world_to_canvas(label_position)
             canvas.create_text(lx, ly, text=label, fill=color,
                                font=("TkDefaultFont", 8, "bold"), tags=tag)
         elif item.type == "wall":
-            canvas.create_line(x1, y1, x2, y2, fill="#344955",
+            canvas.create_line(x1, y1, x2, y2, fill=self.colors["wall"],
                                width=max(3, item.width * self._canvas_scale() * self.zoom),
                                capstyle=tk.ROUND, tags=tag)
         elif item.type == "stair":
-            canvas.create_line(x1, y1, x2, y2, fill="#d18a25",
+            canvas.create_line(x1, y1, x2, y2, fill=self.colors["stair"],
                                width=max(4, item.width * self._canvas_scale() * self.zoom),
                                dash=(4, 3), tags=tag)
         elif item.type in ("obstacle", "crowd"):
             left, right = sorted((x1, x2))
             top, bottom = sorted((y1, y2))
-            color = "#cc785e" if item.type == "obstacle" else "#8a63a8"
+            color = (
+                self.colors["obstacle"]
+                if item.type == "obstacle"
+                else self.colors["crowd"]
+            )
             canvas.create_rectangle(left, top, right, bottom, fill=color,
                                     stipple="gray50", outline=color,
                                     dash=(3, 2) if item.type == "crowd" else (),
@@ -606,12 +976,15 @@ class StadiumEvacuationApp(tk.Tk):
             if item.type == "obstacle":
                 for fraction in (0.25, 0.5, 0.75):
                     sx = left + (right - left) * fraction
-                    canvas.create_line(sx, top, sx, bottom, fill="#8d513e",
-                                       dash=(3, 2), tags=tag)
+                    canvas.create_line(
+                        sx, top, sx, bottom, fill=self.colors["obstacle_line"],
+                        dash=(3, 2),
+                        tags=tag,
+                    )
         if self.selected_id == item.id:
             center = self._world_to_canvas(item.center)
             canvas.create_oval(center[0] - 8, center[1] - 8, center[0] + 8, center[1] + 8,
-                               outline="#1769aa", width=2)
+                               outline=self.colors["selection"], width=2)
 
     def _draw_people(self) -> None:
         if self.last_frame is None:
@@ -623,7 +996,8 @@ class StadiumEvacuationApp(tk.Tk):
             self.plan_canvas.delete("person")
             self.people_shapes.clear()
             for index in range(len(values) // 3):
-                shape = self.plan_canvas.create_oval(0, 0, 0, 0, fill="#477ca4",
+                shape = self.plan_canvas.create_oval(0, 0, 0, 0,
+                                                     fill=self.colors["people"],
                                                      outline="", tags=("person",))
                 self.people_shapes.append(shape)
         for index, shape in enumerate(self.people_shapes):
@@ -651,17 +1025,29 @@ class StadiumEvacuationApp(tk.Tk):
         if width <= left + right or height <= top + bottom:
             return
         x_end, y_end = width - right, height - bottom
-        canvas.create_line(left, top, left, y_end, fill="#81909c")
-        canvas.create_line(left, y_end, x_end, y_end, fill="#81909c")
+        canvas.create_line(left, top, left, y_end, fill=self.colors["plot_axis"])
+        canvas.create_line(left, y_end, x_end, y_end, fill=self.colors["plot_axis"])
         people_count = self.result.total_people if self.result else 500
-        canvas.create_text(left - 6, top, text=str(people_count), anchor="e")
-        canvas.create_text(left - 6, y_end, text="0", anchor="e")
-        canvas.create_text(width // 2, height - 9, text="Time (seconds)", anchor="n")
-        canvas.create_text(11, height // 2, text="People remaining", angle=90)
+        canvas.create_text(
+            left - 6, top, text=str(people_count), anchor="e",
+            fill=self.colors["canvas_text"],
+        )
+        canvas.create_text(
+            left - 6, y_end, text="0", anchor="e",
+            fill=self.colors["canvas_text"],
+        )
+        canvas.create_text(
+            width // 2, height - 9, text="Time (seconds)", anchor="n",
+            fill=self.colors["canvas_text"],
+        )
+        canvas.create_text(
+            11, height // 2, text="People remaining", angle=90,
+            fill=self.colors["canvas_text"],
+        )
         if self.result is None:
             canvas.create_text(width // 2, (top + y_end) // 2,
                                text="Plot placeholder · run evacuation to see results",
-                               fill="#607d8b")
+                               fill=self.colors["secondary_text"])
             return
 
         samples = self.result.remaining_history
@@ -674,7 +1060,7 @@ class StadiumEvacuationApp(tk.Tk):
                 y_end - (remaining / max_people) * (y_end - top),
             ))
         if len(points) >= 4:
-            canvas.create_line(*points, fill="#1769aa", width=2)
+            canvas.create_line(*points, fill=self.colors["plot_line"], width=2)
         for milestone, time_s in (("T50", self.result.t50_s), ("T90", self.result.t90_s)):
             if time_s is None:
                 continue
@@ -685,9 +1071,11 @@ class StadiumEvacuationApp(tk.Tk):
             x = left + (time_s / max_time) * (x_end - left)
             y = y_end - (remaining / max_people) * (y_end - top)
             canvas.create_oval(x - 4, y - 4, x + 4, y + 4,
-                               fill="#237b61", outline="#ffffff")
+                               fill=self.colors["plot_milestone"],
+                               outline=self.colors["card_bg"])
             canvas.create_text(x, max(top + 6, y - 10), text=milestone,
-                               fill="#237b61", font=("TkDefaultFont", 8, "bold"))
+                               fill=self.colors["plot_milestone"],
+                               font=("TkDefaultFont", 8, "bold"))
 
     def _set_tool(self, tool: str) -> None:
         self.active_tool = tool
@@ -834,12 +1222,22 @@ class StadiumEvacuationApp(tk.Tk):
         tool = self.drag_state["tool"] if self.drag_state else ""
         if tool in ("obstacle", "crowd"):
             self.preview_shape = self.plan_canvas.create_rectangle(
-                x1, y1, x2, y2, outline="#8a63a8" if tool == "crowd" else "#cc785e",
+                x1, y1, x2, y2,
+                outline=(
+                    self.colors["crowd"]
+                    if tool == "crowd"
+                    else self.colors["obstacle"]
+                ),
                 dash=(4, 3), tags=("preview",),
             )
         else:
             self.preview_shape = self.plan_canvas.create_line(
-                x1, y1, x2, y2, fill="#344955" if tool == "wall" else "#d18a25",
+                x1, y1, x2, y2,
+                fill=(
+                    self.colors["wall"]
+                    if tool == "wall"
+                    else self.colors["stair"]
+                ),
                 dash=(4, 3), width=3, tags=("preview",),
             )
 

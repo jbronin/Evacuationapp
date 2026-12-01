@@ -45,6 +45,10 @@ The simulation runs independently in `engine.py` and can be called without creat
 
 Crowd slowdown is linear toward a 20% walking-speed floor. The floor is a model assumption to avoid a permanent zero-speed crowd deadlock.
 
+## Dark mode
+
+Use the **Dark mode** checkbox in the window header to switch the interface, floor plan, controls, status indicators, and plot to the high-contrast dark palette. Toggle it off to return to the default light palette. Theme changes do not modify the plan, scenario settings, or simulation results.
+
 ## Save and open floor plans
 
 Use **Save** and **Open** beside the floor-plan heading. The Tkinter file dialogs save and load versioned JSON plan files. Files preserve the layout geometry, walls, obstacles, stairs, bowl-to-hall doors, exterior exits and individual door widths, crowd-placement region, population, walking speed, placement mode, plan dimensions, selected/new doorway width, animation speed, and seed. Bowl doors and exterior exits retain distinct item types.

@@ -60,13 +60,14 @@ The 50% time is the first time at least `ceil(0.50 * N)` people have crossed an 
 - Replay control and reset control.
 - A people-remaining plot with elapsed seconds or minutes on the x-axis and occupants remaining on the y-axis.
 - The plot starts at `N` remaining at time zero, ends at zero for a complete run, and marks 50% and 90%.
-- Export results to CSV, preserving the original app behavior.
 
 Before a run, time and result fields show em dashes. The plot may remain empty. Invalid runs show a clear unreachable-layout or unrouted-person message.
 
 # Look and feel
 
 Use a desktop-first Tkinter layout: floor plan and editor on the left, scenario controls and results on the right, and the people-remaining plot below or in the right panel. Use a toolbar for editor tools, a canvas for the floor plan, and labeled cards or frames for results.
+
+A **Dark mode** toggle switches the application between the default light palette and a high-contrast dark palette across the window, floor-plan canvas, controls, statuses, and people-remaining plot. Changing the theme does not alter the plan, scenario inputs, or simulation results.
 
 At startup, show:
 - the editable simplified Madison Square Garden preset,
@@ -167,7 +168,7 @@ T50, T90, and total use the time of the first fixed 0.25-second tick after the c
 After core validation, implement these approved desktop features as separate stages:
 
 1. 2× evacuation mode - normal and 2× choices; 2× doubles occupant walking speed and exterior-door service rate without changing routes or scenario seed.
-2. Party mode - dark, high-contrast neon theme across the canvas, toolbar, controls, status, chart, and results without changing scenario data or results.
+2. Dark mode - toggle between light and high-contrast dark palettes across the canvas, toolbar, controls, status, chart, and results without changing scenario data or results.
 
 # Build stages
 
@@ -177,7 +178,7 @@ After core validation, implement these approved desktop features as separate sta
 4. Shared evacuation model, animation, queueing, milestones, and people-remaining plot.
 5. Validation and responsive desktop polish.
 6. Feature 1: 2× evacuation mode.
-7. Feature 2: Party mode.
+7. Feature 2: Dark mode.
 
 # Validation results
 
