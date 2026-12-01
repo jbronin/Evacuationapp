@@ -33,3 +33,9 @@
 - **Changed:** Added the Tkinter specification and README with controls, MSG preset geometry, routing, queues, animation, features, fixed hand/mirror validation fixtures, pending results, and launch instructions.
 - **Checks:** Documentation-only change; no application or GUI checks are available yet. Running heading, file, whitespace, and staged-diff checks.
 - **Worked:** Yes; requested documentation is complete and ready to commit.
+
+## 34
+- **Asked:** Build only the Tkinter mockup stage from spec.md, add app.py, try launching it, and commit as "Build Tkinter interface mockup".
+- **Changed:** Added a static Tkinter window with the editor toolbar and MSG canvas preview, scenario controls, action buttons, placeholder result fields, people-remain plot area, and simplified-model disclaimer. No simulation engine or validation code was added.
+- **Checks:** Python 3.15.2 and tkinter import passed; py_compile passed; headless widget construction passed at 1180x760; python app.py launched and remained running; the process was stopped after launch verification.
+- **Worked:** Yes.
