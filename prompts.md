@@ -27,3 +27,9 @@
 - **Changed:** Logged this commit request and prepared prompts.md for the commit.
 - **Checks:** Reviewed Git status and staged the prompt log only.
 - **Worked:** Yes.
+
+## 33
+- **Asked:** Review the plan and web reference, write a root desktop spec.md and starter README.md, and commit them under "Write desktop specification and validation plan".
+- **Changed:** Added the Tkinter specification and README with controls, MSG preset geometry, routing, queues, animation, features, fixed hand/mirror validation fixtures, pending results, and launch instructions.
+- **Checks:** Documentation-only change; no application or GUI checks are available yet. Running heading, file, whitespace, and staged-diff checks.
+- **Worked:** Yes; requested documentation is complete and ready to commit.
