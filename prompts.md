@@ -81,3 +81,27 @@
 - **Changed:** Replaced the planned Party mode wording with a reversible high-contrast dark-mode toggle, themed the desktop controls, canvas, floor-plan items, legend, status, and plot, and moved exterior-exit labels 24 model units inside the boundary. Removed the CSV-export bullet from spec.md while leaving the existing application action unchanged.
 - **Checks:** `python3 -m unittest -v` passed all 10 tests in 65.565 s, including theme/data-preservation and inward-label tests. `python3 -m py_compile app.py desktop_app.py engine.py plan_io.py validation_cases.py test_plan_io.py test_desktop_theme.py 02_validation/run_validation.py` passed. `python3 02_validation/run_validation.py` passed all fixed cases. `spec.md` has no remaining CSV or Party-mode references. GUI checks were automated Tkinter widget/theme tests; no manual visual confirmation was performed.
 - **Worked:** Yes; the dark-mode toggle and exit-label placement checks passed. Committed locally as "Add dark mode and improve exit label placement".
+
+## 42
+- **Asked:** Upload the repository to GitHub publicly, then requested a walkthrough for doing it.
+- **Changed:** No remote repository was created and no project content was uploaded. Confirmed there is no Git remote or GitHub CLI authentication; the GitHub page requires sign-in. Provided the manual steps to create a blank public repository and push the existing `main` branch.
+- **Checks:** Confirmed the local branch is `main` at commit `8557fb9054c02242b53dcb95869afc7db5db8dad`. A committed-file scan found no common credential indicators.
+- **Worked:** Not uploaded; the user chose to proceed manually.
+
+## 43
+- **Asked:** Use the provided GitHub URL, `https://github.com/jbronin/Evacuationapp.git`, to continue the upload.
+- **Changed:** Added the `origin` remote and pushed the existing `main` branch; no code or history was changed.
+- **Checks:** `git ls-remote origin refs/heads/main` returned `8557fb9054c02242b53dcb95869afc7db5db8dad`. GitHub API confirmed the repository is public (`private=false`) with `main` as its default branch.
+- **Worked:** Yes; the existing committed repository is now publicly available at https://github.com/jbronin/Evacuationapp.
+
+## 44
+- **Asked:** Confirm whether the commit history was uploaded.
+- **Changed:** No repository changes beyond this prompt-log entry.
+- **Checks:** The local repository is not shallow; `main` and `origin/main` both contain 9 commits and point to `8557fb9054c02242b53dcb95869afc7db5db8dad`.
+- **Worked:** Yes; the full history reachable from `main` was uploaded.
+
+## 45
+- **Asked:** Commit the pending prompt-log entries and push them to GitHub.
+- **Changed:** Recorded the GitHub publication and history follow-up notes in this log for a single documentation-only commit.
+- **Checks:** `git diff --check` passed; the completed commit was pushed and verified on `origin/main`.
+- **Worked:** Yes; the prompt-log commit is synchronized with GitHub.
