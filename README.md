@@ -5,10 +5,27 @@ This project is a Tkinter desktop evacuation model for a simplified Madison Squa
 ## Run
 
 ```bash
-python app.py
+python3 app.py
 ```
 
 The app uses the same simulation engine for the Tkinter interface and automated validation.
+
+## Install
+
+Python 3.10 or newer with Tkinter is required. The app and engine use only the Python standard library; no `pip install` step is required. Confirm Python and Tkinter are available with:
+
+```bash
+python3 --version
+python3 -c "import tkinter; print(tkinter.TkVersion)"
+```
+
+Run the automated engine checks with:
+
+```bash
+python3 -m unittest -v
+```
+
+Verified in this workspace with Python 3.15.2 and Tk 9.0.
 
 ## Startup preset
 
@@ -22,7 +39,11 @@ The app starts with:
 - three 6 ft exterior exits at north/west/south,
 - em-dash placeholder results.
 
-The preset is editable. Walls, bowl doors, exterior exits, stairs, seat rows, obstacles, and crowd-placement regions can be selected and modified.
+The preset is editable. Draw walls, bowl doors, exterior exits, stairs, seat rows/obstacles, and crowd-placement regions with the toolbar. Use select/move, delete, undo/redo, pan, zoom, and grid snapping to edit the plan. Choose "Draw a region" placement and draw a valid region before running to place the crowd there.
+
+The simulation runs independently in `engine.py` and can be called without creating a Tkinter window. `python -m unittest -v` checks the routing transition through the east bowl door, counts exiting only at an exterior door, deterministic random placement, region placement, and a 2,000-person scenario.
+
+Crowd slowdown is linear toward a 20% walking-speed floor. The floor is a model assumption to avoid a permanent zero-speed crowd deadlock.
 
 ## Documentation
 

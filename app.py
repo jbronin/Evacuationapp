@@ -339,5 +339,7 @@ class StadiumEvacuationMockup(tk.Tk):
 
 
 if __name__ == "__main__":
-    app = StadiumEvacuationMockup()
+    from desktop_app import StadiumEvacuationApp
+
+    app = StadiumEvacuationApp()
     app.mainloop()

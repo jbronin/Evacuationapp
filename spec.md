@@ -33,7 +33,7 @@ The app launches with `python app.py` and opens a Tkinter desktop window.
 
 Each occupant has a route to the nearest reachable exterior exit measured by shortest walkable distance around walls and obstacles. Routes may pass through bowl-to-hall doors and then cross the concourse. A person can cross a bowl door while it remains open and is routed through the concourse; crossing an exterior boundary counts that person as evacuated.
 
-Crowd density reduces walking continuously. Define a local density radius of 16 model units and linearly scale speed by `max(0, 1 - local_density / 0.20)`. Within the stadium preset, a stair aisle scales level walking speed by 0.75. People should pause instead of penetrating other people or moving through blocked grid cells.
+Crowd density reduces walking continuously. Define a local density radius of 16 model units and linearly scale speed by `max(0.20, 1 - local_density / 0.20)`. The 20% speed floor prevents a high-density group from becoming permanently immobilized in this simplified model. Within the stadium preset, a stair aisle scales level walking speed by 0.75. People should pause instead of penetrating other people or moving through blocked grid cells.
 
 Exterior-door queues are FIFO. Service capacity is `24 people/min/ft * door width`. 2× evacuation mode, if enabled, doubles walking speed and exterior-door service rate but preserves routes and the random seed.
 

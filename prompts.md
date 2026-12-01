@@ -39,3 +39,27 @@
 - **Changed:** Added a static Tkinter window with the editor toolbar and MSG canvas preview, scenario controls, action buttons, placeholder result fields, people-remain plot area, and simplified-model disclaimer. No simulation engine or validation code was added.
 - **Checks:** Python 3.15.2 and tkinter import passed; py_compile passed; headless widget construction passed at 1180x760; python app.py launched and remained running; the process was stopped after launch verification.
 - **Worked:** Yes.
+
+## 35
+- **Asked:** Stop the commit from loading.
+- **Changed:** Canceled the pending commit state and unstaged the read-only web-reference prompt copies.
+- **Checks:** Verified no commit process remains and checked repository status.
+- **Worked:** Yes.
+
+## 36
+- **Asked:** Stop the commit editor because it was still loading.
+- **Changed:** Terminated the specific lingering VS Code Git editor shell and helper processes for COMMIT_EDITMSG.
+- **Checks:** Confirmed both process IDs exited; no files are staged and no commit was created.
+- **Worked:** Yes.
+
+## 37
+- **Asked:** Build the first working Tkinter port with an independent simulation engine, editable MSG preset, crowd placement, obstacle-aware routes, congestion, door queues, animation, timing, plot, requested smoke checks, README instructions, and commit.
+- **Changed:** Added the standard-library simulation engine, connected the Tkinter editor and controls, implemented chart/animation/results/CSV export, and updated the spec to document a 20% crowd-speed floor that avoids the observed 2,000-person deadlock. Added engine tests and verified setup instructions in README.
+- **Checks:** `python3 -m unittest -v` passed 6 tests in 71.72 s, including the east bowl-door-to-north-exit path and unchanged count until exterior exit, random and region placement, obstacle detour, width-limited FIFO flow, T50/T90, and complete evacuation of 2,000 people. `py_compile` passed. Tkinter construction passed at 1280×860 with 49 canvas items and Ready status. `python3 app.py` launched. The `python` command is unavailable here, so README instructions use `python3`. GUI interaction/manual visual confirmation remains pending.
+- **Worked:** Yes; implementation and automated checks passed. Ready to commit.
+
+## 38
+- **Asked:** Rename the existing simulator commit to "Troubleshooting".
+- **Changed:** Updated this prompt log and amended the existing local commit message; no application files changed.
+- **Checks:** Verified the amended commit message and repository status.
+- **Worked:** Yes.
