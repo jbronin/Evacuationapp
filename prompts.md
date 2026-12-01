@@ -21,3 +21,9 @@
 - **Changed:** Added a minimal Python .gitignore and 00_planning/desktop_plan.md covering the implementation map, original gaps, build sequence, and separate feature commits. Updated the prompt log.
 - **Checks:** Inspected all requested reference files, searched for Save/Open/CSV behavior, and verified the plan and prompt log files. No app smoke runner or GUI exists yet, so no automated app tests or GUI checks were possible.
 - **Worked:** Yes; planning review and documentation changes are complete. GUI and automated app validation remain pending until an app stage is implemented.
+
+## 32
+- **Asked:** Commit the planning work without including the read-only web-reference prompt copies.
+- **Changed:** Logged this commit request and prepared prompts.md for the commit.
+- **Checks:** Reviewed Git status and staged the prompt log only.
+- **Worked:** Yes.
